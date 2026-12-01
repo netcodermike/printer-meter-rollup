@@ -1,0 +1,50 @@
+{
+  "printers": [
+    "Lobby",
+    "Studio"
+  ],
+  "fromMonth": "2026-08",
+  "throughMonth": "2026-12",
+  "readings": [
+    {
+      "printer": "Lobby",
+      "month": "2026-12",
+      "pages": 173
+    },
+    {
+      "printer": "Lobby",
+      "month": "2026-08",
+      "pages": 900
+    },
+    {
+      "printer": "Lobby",
+      "month": "2026-09",
+      "pages": 1040
+    },
+    {
+      "printer": "Lobby",
+      "month": "2026-10",
+      "pages": 18
+    },
+    {
+      "printer": "Lobby",
+      "month": "2026-11",
+      "pages": 69
+    },
+    {
+      "printer": "Studio",
+      "month": "2026-08",
+      "pages": 530
+    },
+    {
+      "printer": "Studio",
+      "month": "2026-10",
+      "pages": 721
+    },
+    {
+      "printer": "Studio",
+      "month": "2026-11",
+      "pages": 760
+    }
+  ]
+}

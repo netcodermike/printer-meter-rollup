@@ -1,0 +1,38 @@
+{
+  "command": [
+    "pwsh",
+    "-NoProfile",
+    "-File",
+    "app.ps1"
+  ],
+  "sample": "sample.json",
+  "invalid": "invalid.json",
+  "expected": [
+    [
+      "Lobby",
+      295,
+      0,
+      1,
+      [
+        null,
+        140,
+        null,
+        51,
+        104
+      ]
+    ],
+    [
+      "Studio",
+      39,
+      2,
+      0,
+      [
+        null,
+        null,
+        null,
+        39,
+        null
+      ]
+    ]
+  ]
+}
