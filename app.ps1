@@ -91,7 +91,9 @@ function Get-Report($Data) {
 }
 
 try {
-    $inputDocument = Get-Content -LiteralPath $InputPath -Raw | ConvertFrom-Json -AsHashtable
+    $jsonOptions = @{ AsHashtable = $true; NoEnumerate = $true }
+    if ($PSVersionTable.PSVersion -ge [version]'7.5') { $jsonOptions.DateKind = 'String' }
+    $inputDocument = Get-Content -LiteralPath $InputPath -Raw | ConvertFrom-Json @jsonOptions
     Get-Report $inputDocument | ConvertTo-Json -Depth 12 -Compress
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)
