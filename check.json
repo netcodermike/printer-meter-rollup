@@ -34,5 +34,112 @@
         null
       ]
     ]
+  ],
+  "edge_cases": [
+    {
+      "input": {
+        "fromMonth": "2026-01",
+        "throughMonth": "2026-03",
+        "printers": [
+          "X"
+        ],
+        "readings": [
+          {
+            "printer": "X",
+            "month": "2025-12",
+            "pages": 100
+          },
+          {
+            "printer": "X",
+            "month": "2026-01",
+            "pages": 150
+          },
+          {
+            "printer": "X",
+            "month": "2026-03",
+            "pages": 220
+          }
+        ]
+      },
+      "expected": {
+        "fleet": {
+          "verifiedIntervalPages": 50,
+          "countedIntervals": 1
+        },
+        "devices": [
+          {
+            "printer": "X",
+            "verifiedIntervalPages": 50,
+            "missingMonths": 1,
+            "resets": 0,
+            "months": [
+              {
+                "month": "2026-01",
+                "pages": 150,
+                "monthlyDelta": 50,
+                "state": "counted"
+              },
+              {
+                "month": "2026-02",
+                "pages": null,
+                "monthlyDelta": null,
+                "state": "missing"
+              },
+              {
+                "month": "2026-03",
+                "pages": 220,
+                "monthlyDelta": null,
+                "state": "baseline"
+              }
+            ],
+            "countedIntervals": 1
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "fromMonth": "0001-01",
+        "throughMonth": "0001-01",
+        "printers": [
+          "X"
+        ],
+        "readings": []
+      },
+      "expected": {
+        "fleet": {
+          "verifiedIntervalPages": 0,
+          "countedIntervals": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "fromMonth": "2026-01",
+        "throughMonth": "2026-02",
+        "printers": [
+          "X"
+        ],
+        "readings": [
+          {
+            "printer": "X",
+            "month": "2025-11",
+            "pages": 100
+          }
+        ]
+      },
+      "error": "outside the report window"
+    },
+    {
+      "input": {
+        "fromMonth": "2026-13",
+        "throughMonth": "2026-02",
+        "printers": [
+          "X"
+        ],
+        "readings": []
+      },
+      "error": "valid year and month"
+    }
   ]
 }

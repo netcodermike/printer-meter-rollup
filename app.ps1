@@ -6,18 +6,24 @@ function Convert-Month($Value) {
     if ($Value -isnot [string] -or $Value -cnotmatch '^[0-9]{4}-[0-9]{2}$') {
         throw 'Months must use YYYY-MM.'
     }
-    return [DateTime]::ParseExact($Value + '-01', 'yyyy-MM-dd', [CultureInfo]::InvariantCulture)
+    $month = [DateTime]::MinValue
+    if (![DateTime]::TryParseExact($Value, 'yyyy-MM', [CultureInfo]::InvariantCulture,
+            [System.Globalization.DateTimeStyles]::None, [ref]$month)) {
+        throw 'Months must use YYYY-MM with a valid year and month.'
+    }
+    return $month
 }
 
 function Get-Report($Data) {
     if ($Data -isnot [System.Collections.IDictionary] -or
         $Data.printers -isnot [array] -or $Data.readings -isnot [array]) {
-        throw 'Input requires printers and readings arrays and a fromMonth through throughMonth window.'
+        throw 'Input requires printers and readings arrays and a fromMonth to throughMonth window.'
     }
     $first = Convert-Month $Data.fromMonth
     $last = Convert-Month $Data.throughMonth
     $window = ($last.Year - $first.Year) * 12 + $last.Month - $first.Month + 1
     if ($window -lt 1 -or $window -gt 120) { throw 'Choose a forward window of 1 to 120 months.' }
+    $openingMonth = if ($first -gt [DateTime]::MinValue) { $first.AddMonths(-1) }
     $devices = [System.Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     foreach ($name in $Data.printers) {
         if ($name -isnot [string] -or [string]::IsNullOrWhiteSpace($name) -or $devices.ContainsKey($name)) {
@@ -34,20 +40,26 @@ function Get-Report($Data) {
             throw 'Page readings must be whole numbers from 0 to 1000000000000.'
         }
         $month = $date.ToString('yyyy-MM', [CultureInfo]::InvariantCulture)
-        if ($date -lt $first -or $date -gt $last) { throw "Reading $month is outside the report window." }
+        if (($date -lt $first -and $date -ne $openingMonth) -or $date -gt $last) {
+            throw "Reading $month is outside the report window and its opening baseline month."
+        }
         $series = $devices[$reading.printer]
         if ($series.ContainsKey($month)) { throw "Duplicate reading $month for $($reading.printer)." }
         $series.Add($month, $pages)
     }
 
     $reports = [System.Collections.Generic.List[object]]::new()
+    $fleetPages = 0L
+    $fleetCounted = 0
+    $baselineKey = if ($null -ne $openingMonth) { $openingMonth.ToString('yyyy-MM', [CultureInfo]::InvariantCulture) }
     foreach ($name in $Data.printers) {
         $series = $devices[$name]
         $rows = [System.Collections.Generic.List[object]]::new()
         $sum = 0L
         $missing = 0
         $resets = 0
-        $previous = $null
+        $previous = if ($baselineKey) { $series[$baselineKey] }
+        $counted = 0
         for ($offset = 0; $offset -lt $window; $offset++) {
             $month = $first.AddMonths($offset).ToString('yyyy-MM', [CultureInfo]::InvariantCulture)
             $pages = $series[$month]
@@ -63,15 +75,19 @@ function Get-Report($Data) {
             } else {
                 $delta = $pages - $previous
                 $sum += $delta
+                $counted++
                 $state = 'counted'
             }
             $previous = $pages
             $rows.Add([ordered]@{ month=$month; pages=$pages; monthlyDelta=$delta; state=$state })
         }
         $reports.Add([ordered]@{ printer=$name; verifiedIntervalPages=$sum;
-            missingMonths=$missing; resets=$resets; months=$rows.ToArray() })
+            missingMonths=$missing; resets=$resets; months=$rows.ToArray(); countedIntervals=$counted })
+        $fleetPages += $sum
+        $fleetCounted += $counted
     }
-    return [ordered]@{fromMonth=$Data.fromMonth; throughMonth=$Data.throughMonth; devices=$reports.ToArray()}
+    return [ordered]@{fromMonth=$Data.fromMonth; throughMonth=$Data.throughMonth; devices=$reports.ToArray()
+        fleet=[ordered]@{ verifiedIntervalPages=$fleetPages; countedIntervals=$fleetCounted } }
 }
 
 try {
